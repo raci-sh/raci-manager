@@ -172,7 +172,7 @@ jobs:
       # Pinned to a commit SHA because this job runs with a write-capable bot
       # token under pull_request_target. A moving tag could run different code
       # with that token; update the SHA deliberately.
-      - uses: SteerSpec/strspc-pr-review@43b6dfd8c03d12d540bc0457a7c90cda4404fdb3  # v1.11.1
+      - uses: SteerSpec/strspc-pr-review@18264ba49d76ae9353de2209166aeceaea524c88  # v1.12.1
         with:
           # Required: GitHub login of the bot account that will approve PRs.
           # Keep this expression identical to the loop guard in the if: above.
