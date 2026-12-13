@@ -291,6 +291,16 @@ func TestReplayChangeShape(t *testing.T) {
 		b.commit(cid, ids, cr)
 		wantProblems(t, b.replay(nil), "hash-mismatch@2")
 	})
+	t.Run("the marker is not its own cause", func(t *testing.T) {
+		b := newLog(t)
+		d := newRes("a", "module", nil)
+		d.Edit = func(e *event.Event) {
+			e.Outcome = event.Outcome{Status: event.Rejected, Reason: event.ReasonChangeRejected}
+		}
+		cid, ids := b.unfinished(d)
+		b.commit(cid, ids, event.Outcome{Status: event.Rejected, Reason: event.ReasonInvalidChange, Detail: "x"})
+		wantProblems(t, b.replay(nil), "hash-mismatch@2")
+	})
 	t.Run("marker reason differs", func(t *testing.T) {
 		b := newLog(t)
 		d := newRes("a", "module", nil)
