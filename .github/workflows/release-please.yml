@@ -29,7 +29,7 @@ jobs:
 
       # Pinned to a commit SHA: this step holds a write-capable App token.
       # Update the SHA deliberately.
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
+      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a  # v5.0.2
         with:
           # Not the default GITHUB_TOKEN: its commits would still be signed, but
           # no workflow would ever fire from the tags and PRs it creates.
