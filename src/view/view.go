@@ -81,7 +81,10 @@ func Empty(realm model.RealmID) View {
 func (v *View) Normalize() error {
 	slices.SortFunc(v.Resources, func(a, b model.Resource) int { return strings.Compare(string(a.ID), string(b.ID)) })
 	slices.SortFunc(v.Entries, func(a, b model.Entry) int {
-		if c := strings.Compare(string(a.Resource), string(b.Resource)); c != 0 {
+		if c := strings.Compare(string(a.Resource.Realm), string(b.Resource.Realm)); c != 0 {
+			return c
+		}
+		if c := strings.Compare(string(a.Resource.ID), string(b.Resource.ID)); c != 0 {
 			return c
 		}
 		if c := strings.Compare(string(a.Activity), string(b.Activity)); c != 0 {
