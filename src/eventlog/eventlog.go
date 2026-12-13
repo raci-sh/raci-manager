@@ -57,6 +57,9 @@ type Result struct {
 	Events []event.Event
 	// Head is the seq and hash of the last line that chains, or EmptyHead.
 	Head Head
+	// Heads are the seq and hash of every line that chains, in order, of
+	// every format version: where a view's head can be looked up.
+	Heads []Head
 	// Problems lists what makes the log unreplayable, in line order.
 	Problems []Problem
 	// Torn holds the bytes of a last line without its line feed, if any.
@@ -149,6 +152,7 @@ func Check(data []byte) Result {
 			r.Events = append(r.Events, e)
 		}
 		r.Head = Head{Seq: h.Seq, Hash: h.Hash}
+		r.Heads = append(r.Heads, r.Head)
 	}
 	if r.Torn != nil {
 		r.add(TornLine, len(lines)+1, "the last line has no line feed")

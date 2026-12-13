@@ -64,10 +64,10 @@ function.
 | Package | § | Status | Description |
 | ------- | - | ------ | ----------- |
 | `eventlog` | §4.2 | works | A realm's audit log as one JSONL file next to its `.raci` file, with the CLI as its only writer. Reads it line by line, appends whole changes, and checks the hash chain, `seq`, torn lines and format versions. |
-| `view` | §7 | replay to build | The `.raci` materialised view and its canonical ordering. `Replay` builds the empty view of an empty log and returns `ErrNotImplemented` for any events. |
+| `view` | §7 | single realm | The `.raci` materialised view, per `raci-view-1`. `Replay` applies the changes whose commit marker is present and applied, and reports what makes a log unreplayable: `incomplete-change`, `pin-mismatch`, `pin-downgrade`, `dangling-reference`, and `hash-mismatch` for an event that is not valid where it stands. `Build` and `Rebuild` fail closed, and `Rebuild` never overwrites a view that is ahead of its log. References to other realms need a `Lookup` of the ancestors' resources. |
 | `constraint` | §2 | names only | Strictness constraints, switched on per realm and tighten-only, the strict preset and conflict pairs. Evaluation is to be built. |
 | `inference` | §3.1 | vocabulary only | Inference rules: a rule fires on an operation for a target resource type and produces role deltas through `map`, `add-issuer` and `strip` actions. Inference is non-recursive. The engine is to be built. |
-| `verify` | §7.1 | chain only | The verification report and its finding codes. `Log` checks the hash chain; view, rule and change checks are to be built. Findings are computed on demand and never persisted. |
+| `verify` | §7.1 | single realm | The verification report, per `raci-report-1`: the 16 finding codes with their fixed severities, in canonical order, and the exit code. `Check` and `Files` report the log's problems, replay's, the findings of applied commit markers, and `view-ahead`, `stale-view` and `view-mismatch`, comparing a view with a replay up to its head. `unrecorded-rule`, `descendant-violation`, `tree-violation` and `read-mismatch` are to be built. Findings are computed on demand and never persisted. |
 
 The `raci-manager` binary under `src/cmd/raci-manager` only prints its version: the library is
 the product.

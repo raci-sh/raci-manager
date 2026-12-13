@@ -9,9 +9,6 @@
       "$ref": "#/$defs/preset"
     },
     {
-      "$ref": "#/$defs/constraintDefault"
-    },
-    {
       "$ref": "#/$defs/inference"
     },
     {
@@ -44,15 +41,6 @@
         "pattern": "\\n"
       }
     },
-    "constraint": {
-      "enum": [
-        "single-accountable",
-        "single-responsible",
-        "one-role-per-party",
-        "min-ra",
-        "separation-of-duties"
-      ]
-    },
     "preset": {
       "type": "object",
       "properties": {
@@ -77,43 +65,6 @@
         "enable"
       ],
       "additionalProperties": false
-    },
-    "constraintDefault": {
-      "type": "object",
-      "properties": {
-        "kind": {
-          "const": "constraint-default"
-        },
-        "name": {
-          "$ref": "#/$defs/constraint"
-        },
-        "requires": {
-          "enum": [
-            "pairs"
-          ]
-        }
-      },
-      "required": [
-        "kind",
-        "name"
-      ],
-      "additionalProperties": false,
-      "allOf": [
-        {
-          "if": {
-            "required": [
-              "requires"
-            ]
-          },
-          "then": {
-            "properties": {
-              "name": {
-                "const": "separation-of-duties"
-              }
-            }
-          }
-        }
-      ]
     },
     "activitySet": {
       "type": "object",

@@ -104,6 +104,11 @@ func TestAppendChainsAndReadsBack(t *testing.T) {
 	if r.Head != (event.Head{Seq: 3, Hash: ev[2].Hash}) {
 		t.Errorf("head %+v", r.Head)
 	}
+	for i, h := range r.Heads {
+		if h != (event.Head{Seq: ev[i].Seq, Hash: ev[i].Hash}) || len(r.Heads) != 3 {
+			t.Errorf("heads %+v", r.Heads)
+		}
+	}
 	data, _ := os.ReadFile(l.Path())
 	lines := bytes.Split(bytes.TrimSuffix(data, []byte("\n")), []byte("\n"))
 	if !bytes.HasSuffix(data, []byte("\n")) || len(lines) != 3 {
@@ -274,6 +279,10 @@ func TestUnsupportedVersionIsReportedOnceAndTheChainStillChecked(t *testing.T) {
 	wantCodes(t, r.Problems, UnsupportedVersion, HashMismatch)
 	if r.Problems[0].Line != 2 || r.Problems[1].Line != 4 || len(r.Events) != 1 || r.Head.Seq != 3 {
 		t.Errorf("%+v", r)
+	}
+	// The heads of lines of any version chain, up to the mismatch.
+	if len(r.Heads) != 3 || r.Heads[1] != (event.Head{Seq: 2, Hash: h2}) || r.Heads[2] != r.Head {
+		t.Errorf("heads %+v", r.Heads)
 	}
 	if err := l.Append(pinEvent("1.0.1")); !errors.Is(err, ErrDamaged) {
 		t.Errorf("append to a log of another version: %v", err)
