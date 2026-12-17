@@ -104,6 +104,11 @@ func TestAppendChainsAndReadsBack(t *testing.T) {
 	if r.Head != (event.Head{Seq: 3, Hash: ev[2].Hash}) {
 		t.Errorf("head %+v", r.Head)
 	}
+	for i, h := range r.Heads {
+		if h != (event.Head{Seq: ev[i].Seq, Hash: ev[i].Hash}) || len(r.Heads) != 3 {
+			t.Errorf("heads %+v", r.Heads)
+		}
+	}
 	data, _ := os.ReadFile(l.Path())
 	lines := bytes.Split(bytes.TrimSuffix(data, []byte("\n")), []byte("\n"))
 	if !bytes.HasSuffix(data, []byte("\n")) || len(lines) != 3 {
@@ -163,6 +168,29 @@ func TestCheckDetectsBrokenLink(t *testing.T) {
 	wantCodes(t, r.Problems, HashMismatch)
 	if r.Problems[0].Line != 2 {
 		t.Errorf("%+v", r.Problems)
+	}
+}
+
+// Only the first hash or link mismatch is reported, but seq is checked
+// along the whole log (SPEC.md section 4.2, RACIAUD-038 r2). A line that is
+// not an event has no seq.
+func TestCheckChecksSeqPastAHashMismatch(t *testing.T) {
+	l := newLog(t)
+	a := sealed(t, pinEvent("1.0.0"), 1, digest.Zero)
+	h1, _ := event.HashLine(a)
+	b := sealed(t, pinEvent("1.0.1"), 2, h1)
+	forged := bytes.Replace(b, []byte(`"1.0.1"`), []byte(`"9.0.1"`), 1)
+	h2, _ := event.HashLine(b)
+	c := sealed(t, pinEvent("1.0.2"), 3, h2)
+	e := sealed(t, pinEvent("1.0.4"), 5, digest.Sum([]byte("elsewhere")))
+	writeLines(t, l, a, forged, []byte("not json"), c, e)
+	r, _ := l.Read()
+	wantCodes(t, r.Problems, HashMismatch, SeqMismatch)
+	if r.Problems[0].Line != 2 || r.Problems[1].Line != 5 {
+		t.Errorf("%+v", r.Problems)
+	}
+	if len(r.Events) != 1 || len(r.Heads) != 1 || r.Head.Seq != 1 {
+		t.Errorf("events past the mismatch: %+v", r)
 	}
 }
 
@@ -274,6 +302,10 @@ func TestUnsupportedVersionIsReportedOnceAndTheChainStillChecked(t *testing.T) {
 	wantCodes(t, r.Problems, UnsupportedVersion, HashMismatch)
 	if r.Problems[0].Line != 2 || r.Problems[1].Line != 4 || len(r.Events) != 1 || r.Head.Seq != 3 {
 		t.Errorf("%+v", r)
+	}
+	// The heads of lines of any version chain, up to the mismatch.
+	if len(r.Heads) != 3 || r.Heads[1] != (event.Head{Seq: 2, Hash: h2}) || r.Heads[2] != r.Head {
+		t.Errorf("heads %+v", r.Heads)
 	}
 	if err := l.Append(pinEvent("1.0.1")); !errors.Is(err, ErrDamaged) {
 		t.Errorf("append to a log of another version: %v", err)

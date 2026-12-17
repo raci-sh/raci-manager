@@ -23,8 +23,9 @@ files and GitHub. Every package under `src/` that has statements keeps at least 
 coverage, which CI enforces with [`scripts/coverage-gate.sh`](scripts/coverage-gate.sh).
 
 > [!NOTE]
-> Status: scaffold. The types and the log hash chain work. Replay, inference, constraint
-> evaluation and the rest of verification are still to be built.
+> Status: scaffold. The types, the log hash chain, replay of a single realm's log into its
+> `.raci` view, and verification of a log against its view work. Inference, constraint
+> evaluation, rule sources and checks across realms are still to be built.
 
 ## Install
 
@@ -32,7 +33,7 @@ coverage, which CI enforces with [`scripts/coverage-gate.sh`](scripts/coverage-g
 go get github.com/raci-sh/raci-manager@latest
 ```
 
-Verify the hash chain of a realm's audit log:
+Verify a realm's audit log and its `.raci` view:
 
 ```go
 package main
@@ -43,10 +44,11 @@ import (
 
 	"github.com/raci-sh/raci-manager/src/eventlog"
 	"github.com/raci-sh/raci-manager/src/verify"
+	"github.com/raci-sh/raci-manager/src/view"
 )
 
 func main() {
-	report, err := verify.Log("com.example", eventlog.Open(eventlog.FileName))
+	report, err := verify.Files("com.example", eventlog.FileName, view.FileName, nil)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
@@ -54,9 +56,7 @@ func main() {
 	for _, f := range report.Findings {
 		fmt.Printf("%s %s: %s\n", f.Severity, f.Code, f.Detail)
 	}
-	if report.HasErrors() {
-		os.Exit(1)
-	}
+	os.Exit(report.ExitCode())
 }
 ```
 

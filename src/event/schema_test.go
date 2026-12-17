@@ -1,49 +1,21 @@
 package event
 
 import (
-	"bytes"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
+
+	"github.com/raci-sh/raci-manager/src/internal/schematest"
 )
 
-// eventSchema compiles the vendored raci-event-1 schema (testdata/schemas).
+// eventSchema compiles the vendored raci-event-1 schema.
 func eventSchema(t *testing.T) *jsonschema.Schema {
 	t.Helper()
-	c := jsonschema.NewCompiler()
-	c.AssertFormat()
-	for _, f := range []struct{ file, id string }{
-		{"raci-1.schema.json", "https://raci.sh/schemas/raci-1.schema.json"},
-		{"raci-event-1.schema.json", "https://raci.sh/schemas/raci-event-1.schema.json"},
-	} {
-		data, err := os.ReadFile(filepath.Join("testdata", "schemas", f.file))
-		if err != nil {
-			t.Fatal(err)
-		}
-		doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(data))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := c.AddResource(f.id, doc); err != nil {
-			t.Fatal(err)
-		}
-	}
-	s, err := c.Compile("https://raci.sh/schemas/raci-event-1.schema.json")
+	s, err := schematest.Compile(schematest.Event1)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return s
-}
-
-func validates(t *testing.T, s *jsonschema.Schema, line []byte) error {
-	t.Helper()
-	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(line))
-	if err != nil {
-		return err
-	}
-	return s.Validate(doc)
 }
 
 // TestSamplesMatchTheSchema checks every event this package writes against
@@ -51,7 +23,7 @@ func validates(t *testing.T, s *jsonschema.Schema, line []byte) error {
 func TestSamplesMatchTheSchema(t *testing.T) {
 	s := eventSchema(t)
 	for label, e := range samples(t) {
-		if err := validates(t, s, mustLine(t, e)); err != nil {
+		if err := schematest.Validate(s, mustLine(t, e)); err != nil {
 			t.Errorf("%s: %v", label, err)
 		}
 	}
@@ -67,7 +39,7 @@ func TestRejectionsMatchTheSchema(t *testing.T) {
 			continue
 		}
 		line := mutate(t, mustLine(t, samples[r.sample]), r.f)
-		if err := validates(t, s, line); err == nil {
+		if err := schematest.Validate(s, line); err == nil {
 			t.Errorf("%s: the schema accepts it", r.label)
 		}
 	}

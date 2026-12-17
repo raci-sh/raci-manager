@@ -86,10 +86,11 @@ All Go code is under `src/`. Public packages are imported as `github.com/raci-sh
 | `digest` | §4.1 | `blake3:` + 64 hex digests, the all-zero sentinel |
 | `event` | §4.1 | raci-event-1 envelope and payloads: `Seal`, `HashLine`, `Parse` (strict, canonical lines only) |
 | `eventlog` | §4.1, §4.2 | Per-realm JSONL log on raw lines: `Append`, `Read`, `Check` (hash-mismatch, seq-mismatch, torn-line, unsupported-version) |
-| `view` | §7 | The `.raci` materialised view and its canonical ordering; `Replay` (stub) |
+| `view` | §7 | The `.raci` view (raci-view-1): `Replay` of one realm's log, `Build`/`Rebuild` (fail closed), `ReadHead` |
 | `constraint` | §2 | Constraint names, the strict preset, conflict pairs |
 | `inference` | §3.1 | Inference rule vocabulary and structural validation |
-| `verify` | §7.1 | Finding codes, the verification report |
+| `verify` | §7.1 | The verification report (raci-report-1): `Check`, `Files`, `ExitCode` |
+| `internal/schematest`, `internal/logtest` | | Test-only: the vendored spec schemas, and a builder of valid logs |
 | `internal/version` | | Build info injected via ldflags |
 | `cmd/raci-manager` | | Tiny binary: `version` |
 
