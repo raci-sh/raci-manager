@@ -84,8 +84,8 @@ All Go code is under `src/`. Public packages are imported as `github.com/raci-sh
 | `model` | §1 | Roles (`"AR"`, canonical A>R>C>I order), parties, activities, resources, entries |
 | `canonical` | §4.1 | RFC 8785 canonical JSON (via `gowebpki/jcs`) |
 | `digest` | §4.1 | `blake3:` + 64 hex digests, the all-zero sentinel |
-| `event` | §4.1 | Event envelope, payload types, `Seal` / `ComputeHash` |
-| `eventlog` | §4.2 | Per-realm JSONL log: `Append`, `Read`, `VerifyChain` |
+| `event` | §4.1 | raci-event-1 envelope and payloads: `Seal`, `HashLine`, `Parse` (strict, canonical lines only) |
+| `eventlog` | §4.1, §4.2 | Per-realm JSONL log on raw lines: `Append`, `Read`, `Check` (hash-mismatch, seq-mismatch, torn-line, unsupported-version) |
 | `view` | §7 | The `.raci` materialised view and its canonical ordering; `Replay` (stub) |
 | `constraint` | §2 | Constraint names, the strict preset, conflict pairs |
 | `inference` | §3.1 | Inference rule vocabulary and structural validation |

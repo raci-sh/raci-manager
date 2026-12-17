@@ -25,13 +25,15 @@ func TestEmptyViewBytes(t *testing.T) {
 
 func TestNormalizeOrdersArrays(t *testing.T) {
 	v := Empty("sh.raci")
+	ex := func(id model.ResourceID) model.ResourceRef { return model.ResourceRef{Realm: "sh.raci", ID: id} }
 	v.Entries = []model.Entry{
-		{Activity: "update", Party: "bob", Resource: "billing", Roles: "R"},
-		{Activity: "add", Party: "zed", Resource: "billing", Roles: "I"},
-		{Activity: "add", Party: "amy", Resource: "billing", Roles: "A"},
-		{Activity: "add", Party: "amy", Resource: "audit", Roles: "C"},
+		{Activity: "update", Party: "bob", Resource: ex("billing"), Roles: "R"},
+		{Activity: "add", Party: "zed", Resource: ex("billing"), Roles: "I"},
+		{Activity: "add", Party: "amy", Resource: ex("billing"), Roles: "A"},
+		{Activity: "add", Party: "amy", Resource: ex("audit"), Roles: "C"},
+		{Activity: "add", Party: "amy", Resource: model.ResourceRef{Realm: "sh", ID: "zz"}, Roles: "C"},
 	}
-	v.Resources = []model.Resource{{ID: "billing", Type: "module"}, {ID: "audit", Type: "audit", Parent: "billing"}}
+	v.Resources = []model.Resource{{ID: "billing", Type: "module"}, {ID: "audit", Type: "audit", Parent: &model.ResourceRef{Realm: "sh.raci", ID: "billing"}}}
 	v.Pins = []Pin{{DependencyRealm: "sh.raci", Version: "2"}, {DependencyRealm: "dev.steerspec", Version: "1"}, {DependencyRealm: "sh.raci", Version: "1"}}
 	v.RulesInForce = []RuleInForce{{RuleID: "RACIINF-002"}, {RuleID: "RACIINF-001"}}
 	v.Constraints.Enabled = []constraint.Name{constraint.SingleResponsible, constraint.MinRA}
@@ -44,9 +46,9 @@ func TestNormalizeOrdersArrays(t *testing.T) {
 	}
 	var got []string
 	for _, e := range v.Entries {
-		got = append(got, string(e.Resource)+"/"+string(e.Activity)+"/"+string(e.Party))
+		got = append(got, string(e.Resource.Realm)+":"+string(e.Resource.ID)+"/"+string(e.Activity)+"/"+string(e.Party))
 	}
-	if strings.Join(got, ",") != "audit/add/amy,billing/add/amy,billing/add/zed,billing/update/bob" {
+	if strings.Join(got, ",") != "sh:zz/add/amy,sh.raci:audit/add/amy,sh.raci:billing/add/amy,sh.raci:billing/add/zed,sh.raci:billing/update/bob" {
 		t.Errorf("entries: %v", got)
 	}
 	if v.Resources[0].ID != "audit" || v.Pins[0].DependencyRealm != "dev.steerspec" || v.Pins[2].Version != "2" ||

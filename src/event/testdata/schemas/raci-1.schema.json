@@ -1,0 +1,554 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raci.sh/schemas/raci-1.schema.json",
+  "title": "raci/1 structured rule payload",
+  "description": "The JSON payload of a structured note whose format is raci/1 (SPEC.md section 6.1). Draft.",
+  "type": "object",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/preset"
+    },
+    {
+      "$ref": "#/$defs/constraintDefault"
+    },
+    {
+      "$ref": "#/$defs/inference"
+    },
+    {
+      "$ref": "#/$defs/activitySet"
+    },
+    {
+      "$ref": "#/$defs/conflictPair"
+    }
+  ],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "not": {
+        "pattern": "\\n"
+      }
+    },
+    "role": {
+      "enum": [
+        "R",
+        "A",
+        "C",
+        "I"
+      ]
+    },
+    "concreteType": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "not": {
+        "pattern": "\\n"
+      }
+    },
+    "constraint": {
+      "enum": [
+        "single-accountable",
+        "single-responsible",
+        "one-role-per-party",
+        "min-ra",
+        "separation-of-duties"
+      ]
+    },
+    "preset": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "preset"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "enable": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/presetConstraint"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "enable"
+      ],
+      "additionalProperties": false
+    },
+    "constraintDefault": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "constraint-default"
+        },
+        "name": {
+          "$ref": "#/$defs/constraint"
+        },
+        "requires": {
+          "enum": [
+            "pairs"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "requires"
+            ]
+          },
+          "then": {
+            "properties": {
+              "name": {
+                "const": "separation-of-duties"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "activitySet": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "activity-set"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "resource-type": {
+          "$ref": "#/$defs/concreteType"
+        },
+        "activities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "resource-type",
+        "activities"
+      ],
+      "additionalProperties": false
+    },
+    "action": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "enum": [
+            "map",
+            "add-issuer",
+            "strip"
+          ]
+        },
+        "activity": {
+          "$ref": "#/$defs/name"
+        },
+        "add-only": {
+          "type": "boolean"
+        },
+        "source-type": {
+          "$ref": "#/$defs/concreteType"
+        },
+        "source-activity": {
+          "$ref": "#/$defs/name"
+        },
+        "from-role": {
+          "$ref": "#/$defs/role"
+        },
+        "to-role": {
+          "$ref": "#/$defs/role"
+        },
+        "held-role": {
+          "$ref": "#/$defs/role"
+        },
+        "role": {
+          "$ref": "#/$defs/role"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "oneOf": [
+        {
+          "properties": {
+            "action": {
+              "const": "map"
+            }
+          },
+          "required": [
+            "source-type",
+            "from-role",
+            "to-role"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "held-role"
+                ]
+              },
+              {
+                "required": [
+                  "role"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "action": {
+              "const": "add-issuer"
+            }
+          },
+          "required": [
+            "role"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "source-type"
+                ]
+              },
+              {
+                "required": [
+                  "from-role"
+                ]
+              },
+              {
+                "required": [
+                  "to-role"
+                ]
+              },
+              {
+                "required": [
+                  "held-role"
+                ]
+              },
+              {
+                "required": [
+                  "source-activity"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "action": {
+              "const": "strip"
+            }
+          },
+          "required": [
+            "source-type",
+            "held-role",
+            "role"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "from-role"
+                ]
+              },
+              {
+                "required": [
+                  "to-role"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "inference": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "inference"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "target-type": {
+          "oneOf": [
+            {
+              "const": "*"
+            },
+            {
+              "$ref": "#/$defs/concreteType"
+            }
+          ]
+        },
+        "operation": {
+          "enum": [
+            "new",
+            "add",
+            "update",
+            "remove"
+          ]
+        },
+        "trigger-type": {
+          "$ref": "#/$defs/concreteType"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action"
+          },
+          "minItems": 1
+        },
+        "selector": {
+          "$ref": "#/$defs/resourceRef"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "target-type",
+        "operation",
+        "actions"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "trigger-type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "operation": {
+                "enum": [
+                  "add",
+                  "update",
+                  "remove"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "new"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "else": {
+            "properties": {
+              "actions": {
+                "items": {
+                  "properties": {
+                    "action": {
+                      "not": {
+                        "const": "add-issuer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "selector"
+            ]
+          },
+          "then": {
+            "properties": {
+              "actions": {
+                "contains": {
+                  "properties": {
+                    "action": {
+                      "enum": [
+                        "map",
+                        "strip"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "presetConstraint": {
+      "enum": [
+        "single-accountable",
+        "single-responsible",
+        "one-role-per-party",
+        "min-ra"
+      ]
+    },
+    "opaqueId": {
+      "description": "A resource id (SPEC.md section 1.1).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+      "not": {
+        "pattern": "\\n"
+      }
+    },
+    "roleSet": {
+      "description": "One or more roles in the order A, R, C, I; any of them matches.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^A?R?C?I?$",
+      "not": {
+        "pattern": "\\n"
+      }
+    },
+    "typeSelector": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/concreteType"
+            },
+            {
+              "const": "*"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "side": {
+      "type": "object",
+      "properties": {
+        "activity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/name"
+            },
+            {
+              "const": "*"
+            }
+          ]
+        },
+        "resource": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/resourceRef"
+            },
+            {
+              "$ref": "#/$defs/typeSelector"
+            }
+          ]
+        },
+        "roles": {
+          "$ref": "#/$defs/roleSet"
+        }
+      },
+      "required": [
+        "activity",
+        "resource",
+        "roles"
+      ],
+      "additionalProperties": false
+    },
+    "pair": {
+      "description": "A conflict pair (SPEC.md section 2.1). The sides are unordered.",
+      "type": "object",
+      "properties": {
+        "relation": {
+          "enum": [
+            "same",
+            "lineage",
+            "any"
+          ]
+        },
+        "a": {
+          "$ref": "#/$defs/side"
+        },
+        "b": {
+          "$ref": "#/$defs/side"
+        }
+      },
+      "required": [
+        "relation",
+        "a",
+        "b"
+      ],
+      "additionalProperties": false
+    },
+    "conflictPair": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "conflict-pair"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "pair": {
+          "$ref": "#/$defs/pair"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "pair"
+      ],
+      "additionalProperties": false
+    },
+    "realmId": {
+      "description": "A SteerSpec realm id, as in realm.v1.schema.json (SPEC.md section 1.1).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*$",
+      "not": {
+        "pattern": "\\n"
+      }
+    },
+    "resourceRef": {
+      "description": "A reference to a resource: always its realm and id (SPEC.md section 1.1).",
+      "type": "object",
+      "properties": {
+        "realm": {
+          "$ref": "#/$defs/realmId"
+        },
+        "id": {
+          "$ref": "#/$defs/opaqueId"
+        }
+      },
+      "required": [
+        "realm",
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
