@@ -62,11 +62,8 @@ func TestLog(t *testing.T) {
 }
 
 func TestLogReadError(t *testing.T) {
-	file := filepath.Join(t.TempDir(), "file")
-	if err := os.WriteFile(file, nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := Log("com.example", eventlog.Open(filepath.Join(file, eventlog.FileName))); err == nil {
+	// A directory cannot be read as a file on any OS.
+	if _, err := Log("com.example", eventlog.Open(t.TempDir())); err == nil {
 		t.Error("want a read error")
 	}
 }

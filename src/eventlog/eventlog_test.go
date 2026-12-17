@@ -297,11 +297,13 @@ func TestReadAndAppendErrors(t *testing.T) {
 	if err := os.WriteFile(file, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	l := Open(filepath.Join(file, FileName))
-	if _, err := l.Read(); err == nil {
-		t.Error("want a read error under a file")
+	// A directory cannot be read as a file on any OS. A path under a file
+	// is not used for reading: Windows reports it as not found, which reads
+	// as a missing, so empty, log.
+	if _, err := Open(t.TempDir()).Read(); err == nil {
+		t.Error("want a read error on a directory")
 	}
-	if err := l.Append(pinEvent("1.0.0")); err == nil {
+	if err := Open(filepath.Join(file, FileName)).Append(pinEvent("1.0.0")); err == nil {
 		t.Error("want an append error under a file")
 	}
 }
