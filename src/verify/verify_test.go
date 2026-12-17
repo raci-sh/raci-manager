@@ -211,6 +211,10 @@ func TestCheckReplayFindings(t *testing.T) {
 	ancestors := func(ref model.ResourceRef) bool { return ref.Realm == "com" }
 	wantCodes(t, Check(realm, res, nil, ancestors), "no-matching-rule")
 
+	// A log that is not walked carries no marker findings (RACIFILE-033).
+	tampered := eventlog.Check([]byte(strings.Replace(string(b.Data()), `"github:bob"`, `"github:eve"`, 1)))
+	wantCodes(t, Check(realm, tampered, nil, ancestors), "hash-mismatch")
+
 	b.Unfinished(logtest.NewRes("y", "audit", nil))
 	res = b.Read()
 	// The view is current, but the log cannot be replayed: no comparison.

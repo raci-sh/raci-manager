@@ -102,11 +102,13 @@ func (l *Log) Read() (Result, error) {
 //   - a line that is not canonical JSON with a valid header (blank lines and
 //     repeated members included), a prev_hash that does not link, a hash that
 //     does not match the line, or a version 1 line that is not a valid event
-//     is hash-mismatch, and checking stops there;
-//   - a seq that does not follow the previous one is seq-mismatch, reported
-//     once;
-//   - the first line of a version other than 1 is unsupported-version,
-//     reported once; its chain is still checked.
+//     is hash-mismatch. Only the first is reported, as every later line
+//     chains from it, and no event past it is read;
+//   - along the whole log, the seq of each line with a valid header follows
+//     the one before, from 1; a line that is not an event has none. The first
+//     that does not is seq-mismatch, reported once (SPEC.md section 4.2);
+//   - the first line of a version other than 1 before the chain breaks is
+//     unsupported-version, reported once; its chain is still checked.
 func Check(data []byte) Result {
 	r := Result{Head: EmptyHead}
 	if len(data) == 0 {
@@ -118,25 +120,26 @@ func Check(data []byte) Result {
 	}
 	lines = lines[:len(lines)-1]
 
-	seqReported, versionReported := false, false
+	seqReported, versionReported, broken := false, false, false
+	var seq uint64
 	for i, line := range lines {
 		no := i + 1
 		h, err := event.ParseHeader(line)
-		if err != nil {
-			r.add(HashMismatch, no, err.Error())
-			break
+		if err == nil {
+			if h.Seq != seq+1 && !seqReported {
+				r.add(SeqMismatch, no, fmt.Sprintf("seq %d follows %d", h.Seq, seq))
+				seqReported = true
+			}
+			seq = h.Seq
 		}
-		if h.Seq != r.Head.Seq+1 && !seqReported {
-			r.add(SeqMismatch, no, fmt.Sprintf("seq %d follows %d", h.Seq, r.Head.Seq))
-			seqReported = true
+		if broken {
+			continue
 		}
-		if h.PrevHash != r.Head.Hash {
-			r.add(HashMismatch, no, "prev_hash does not match the previous event's hash")
-			break
-		}
-		if got, err := event.HashLine(line); err != nil || got != h.Hash {
-			r.add(HashMismatch, no, "hash does not match the line")
-			break
+		e, detail := r.chain(line, h, err)
+		if detail != "" {
+			r.add(HashMismatch, no, detail)
+			broken = true
+			continue
 		}
 		if h.Raci != event.FormatVersion {
 			if !versionReported {
@@ -144,11 +147,6 @@ func Check(data []byte) Result {
 				versionReported = true
 			}
 		} else {
-			e, err := event.Parse(line)
-			if err != nil {
-				r.add(HashMismatch, no, err.Error())
-				break
-			}
 			r.Events = append(r.Events, e)
 		}
 		r.Head = Head{Seq: h.Seq, Hash: h.Hash}
@@ -158,6 +156,29 @@ func Check(data []byte) Result {
 		r.add(TornLine, len(lines)+1, "the last line has no line feed")
 	}
 	return r
+}
+
+// chain checks that a line links to the head and matches its hash, and
+// parses it if it is of version 1. It returns why the line breaks the chain,
+// or "".
+func (r *Result) chain(line []byte, h event.Header, err error) (event.Event, string) {
+	switch {
+	case err != nil:
+		return event.Event{}, err.Error()
+	case h.PrevHash != r.Head.Hash:
+		return event.Event{}, "prev_hash does not match the previous event's hash"
+	}
+	if got, err := event.HashLine(line); err != nil || got != h.Hash {
+		return event.Event{}, "hash does not match the line"
+	}
+	if h.Raci != event.FormatVersion {
+		return event.Event{}, ""
+	}
+	e, err := event.Parse(line)
+	if err != nil {
+		return event.Event{}, err.Error()
+	}
+	return e, ""
 }
 
 func (r *Result) add(code Code, line int, detail string) {

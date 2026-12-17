@@ -442,9 +442,13 @@ func TestReplayKeepsWhatComesBeforeAnInvalidEvent(t *testing.T) {
 	b.change(entry(event.EntryAdd, own("nope"), "deliver", "github:bob", "", "R"))
 	b.unfinished(newRes("b", "module", nil))
 	b.change(entry(event.EntryUpdate, own("a"), "deliver", "github:bob", "C", "A"))
+	// The walk stops at seq 6: the findings of a marker past it are not
+	// carried (RACIFILE-033).
+	cid, ids = b.unfinished(newRes("c", "module", nil))
+	b.commit(cid, ids, event.Outcome{Status: event.Applied}, event.Finding{Code: "no-matching-rule", Detail: "c"})
 	r := b.replay(nil)
 	wantProblems(t, r, "dangling-reference@3,incomplete-change@5,hash-mismatch@6")
-	if len(r.Findings) != 1 {
+	if len(r.Findings) != 1 || r.Findings[0].Finding.Detail != "a" {
 		t.Errorf("findings: %+v", r.Findings)
 	}
 }

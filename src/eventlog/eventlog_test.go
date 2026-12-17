@@ -171,6 +171,29 @@ func TestCheckDetectsBrokenLink(t *testing.T) {
 	}
 }
 
+// Only the first hash or link mismatch is reported, but seq is checked
+// along the whole log (SPEC.md section 4.2, RACIAUD-038 r2). A line that is
+// not an event has no seq.
+func TestCheckChecksSeqPastAHashMismatch(t *testing.T) {
+	l := newLog(t)
+	a := sealed(t, pinEvent("1.0.0"), 1, digest.Zero)
+	h1, _ := event.HashLine(a)
+	b := sealed(t, pinEvent("1.0.1"), 2, h1)
+	forged := bytes.Replace(b, []byte(`"1.0.1"`), []byte(`"9.0.1"`), 1)
+	h2, _ := event.HashLine(b)
+	c := sealed(t, pinEvent("1.0.2"), 3, h2)
+	e := sealed(t, pinEvent("1.0.4"), 5, digest.Sum([]byte("elsewhere")))
+	writeLines(t, l, a, forged, []byte("not json"), c, e)
+	r, _ := l.Read()
+	wantCodes(t, r.Problems, HashMismatch, SeqMismatch)
+	if r.Problems[0].Line != 2 || r.Problems[1].Line != 5 {
+		t.Errorf("%+v", r.Problems)
+	}
+	if len(r.Events) != 1 || len(r.Heads) != 1 || r.Head.Seq != 1 {
+		t.Errorf("events past the mismatch: %+v", r)
+	}
+}
+
 // A removed event is detected by seq even where the chain was re-linked.
 func TestCheckDetectsSeqGapInARelinkedChain(t *testing.T) {
 	l := newLog(t)
