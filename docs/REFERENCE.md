@@ -37,11 +37,11 @@ A realm keeps two files side by side, both committed to the repository:
 
 | File | Package | What it is |
 | ---- | ------- | ---------- |
-| `.raci.jsonl`¹ | `eventlog` | The append-only audit log: one canonical JSON event per line, hash-chained through `prev_hash` (§4.2) |
+| `.raci.jsonl` | `eventlog` | The append-only audit log: one canonical JSON event per line, hash-chained through `prev_hash` (§4.2) |
 | `.raci` | `view` | The materialised view: the realm's RACI as of the log head, rebuilt and checked by replay (§7) |
 
-¹ A proposal, not yet a fixed name: the specification leaves the log file name open. Code should
-use `eventlog.FileName` rather than the literal.
+The specification fixes both names (§4.1, §7). Code should still use `eventlog.FileName` and
+`view.FileName` rather than the literals.
 
 ## Packages
 
@@ -57,13 +57,13 @@ function.
 | `model` | §1 | The RACI core model: realms, parties, activities, resources and the entries that bind a party to a set of roles for an activity on a resource. Roles are written in canonical A > R > C > I order, for example `"AR"`. |
 | `canonical` | §4.1 | RFC 8785 canonical JSON (JSON Canonicalization Scheme). Every digest in the log and in the `.raci` file is computed over this form. |
 | `digest` | §4.1 | Digests as `blake3:` followed by 64 lowercase hex characters, and the all-zero sentinel that starts a chain. |
-| `event` | §4.1 | The audit event envelope, its type discriminator and one payload per type: entries, resources, constraints, rules, pins and commits. |
+| `event` | §4.1 | The audit event envelope, its type discriminator and one payload per type: entries, resources, constraints, rules, pins, reverts and commits, per `raci-event-1`. |
 
 ### Modules
 
 | Package | § | Status | Description |
 | ------- | - | ------ | ----------- |
-| `eventlog` | §4.2 | works | A realm's audit log as one JSONL file next to its `.raci` file, with the CLI as its only writer. Reads, appends and verifies the hash chain. |
+| `eventlog` | §4.2 | works | A realm's audit log as one JSONL file next to its `.raci` file, with the CLI as its only writer. Reads it line by line, appends whole changes, and checks the hash chain, `seq`, torn lines and format versions. |
 | `view` | §7 | replay to build | The `.raci` materialised view and its canonical ordering. `Replay` builds the empty view of an empty log and returns `ErrNotImplemented` for any events. |
 | `constraint` | §2 | names only | Strictness constraints, switched on per realm and tighten-only, the strict preset and conflict pairs. Evaluation is to be built. |
 | `inference` | §3.1 | vocabulary only | Inference rules: a rule fires on an operation for a target resource type and produces role deltas through `map`, `add-issuer` and `strip` actions. Inference is non-recursive. The engine is to be built. |

@@ -3,6 +3,8 @@
 package verify
 
 import (
+	"fmt"
+
 	"github.com/raci-sh/raci-manager/src/eventlog"
 	"github.com/raci-sh/raci-manager/src/model"
 )
@@ -13,6 +15,9 @@ type Code string
 // The finding codes.
 const (
 	HashMismatch        Code = "hash-mismatch"
+	SeqMismatch         Code = "seq-mismatch"
+	TornLine            Code = "torn-line"
+	UnsupportedVersion  Code = "unsupported-version"
 	ViewMismatch        Code = "view-mismatch"
 	StaleView           Code = "stale-view"
 	UnrecordedRule      Code = "unrecorded-rule"
@@ -33,6 +38,9 @@ const (
 // DefaultSeverity maps each code to its severity.
 var DefaultSeverity = map[Code]Severity{
 	HashMismatch:        Error,
+	SeqMismatch:         Error,
+	TornLine:            Error,
+	UnsupportedVersion:  Error,
 	ViewMismatch:        Error,
 	StaleView:           Warning,
 	UnrecordedRule:      Error,
@@ -76,16 +84,17 @@ func (r *Report) HasErrors() bool {
 	return false
 }
 
-// Log verifies the hash chain of a realm's log and returns the report.
-// View, rule and change checks are not implemented yet.
+// Log checks a realm's log on its own (hash chain, seq, torn line, format
+// version) and returns the report. View, rule and change checks are not
+// implemented yet.
 func Log(realm model.RealmID, log *eventlog.Log) (*Report, error) {
-	events, err := log.Read()
+	res, err := log.Read()
 	if err != nil {
 		return nil, err
 	}
-	r := NewReport(realm, eventlog.HeadOf(events))
-	if err := eventlog.VerifyChain(events); err != nil {
-		r.Add(HashMismatch, realm, err.Error())
+	r := NewReport(realm, res.Head)
+	for _, p := range res.Problems {
+		r.Add(Code(p.Code), realm, fmt.Sprintf("line %d: %s", p.Line, p.Detail))
 	}
 	return r, nil
 }
